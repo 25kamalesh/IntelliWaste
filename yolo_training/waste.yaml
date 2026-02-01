@@ -1,0 +1,30 @@
+# Waste Detection Dataset Configuration for YOLOv8
+# Dataset: waste management Computer Vision Dataset from Roboflow
+# 4.8k images with 7 classes
+
+# Dataset paths - using absolute path to dataset folder
+path: /home/kamalesh/IntelliWaste/yolo_training/dataset
+train: train/images  # Train images (relative to 'path')
+val: valid/images  # Validation images (relative to 'path')
+test: test/images  # Test images (optional)
+
+# Number of classes
+nc: 7
+
+# Class names - Mapped to waste categories
+# Classes organized by waste type
+names:
+  0: Battery           # E-WASTE (Blue boxes)
+  1: Medicine          # MEDICAL WASTE (Red boxes)
+  2: Metal             # RECYCLABLE (Green boxes)
+  3: cardboard         # RECYCLABLE (Green boxes)
+  4: food_waste        # ORGANIC (Orange boxes)
+  5: plastic_bags      # RECYCLABLE (Green boxes)
+  6: plastic_bottle    # RECYCLABLE (Green boxes)
+
+# Category mapping for bounding box colors:
+# - Organic: food_waste → Orange (#FFA500)
+# - Recyclable: Metal, cardboard, plastic_bags, plastic_bottle → Green (#00FF00)
+# - Medical: Medicine → Red (#FF0000)
+# - E-Waste: Battery → Blue (#0000FF)
+# These are optimized for waste detection

@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>IntelliWaste 🤖 AI Detection</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap');
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: 'Rajdhani', sans-serif;
+    background: #0a0e27;
+    color: #fff;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* Animated background */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: 
+      radial-gradient(circle at 20% 50%, rgba(0, 255, 136, 0.1) 0%, transparent 50%),
+      radial-gradient(circle at 80% 80%, rgba(0, 170, 255, 0.1) 0%, transparent 50%),
+      radial-gradient(circle at 40% 20%, rgba(147, 51, 234, 0.1) 0%, transparent 50%);
+    animation: bgShift 15s ease infinite;
+    z-index: 0;
+  }
+
+  @keyframes bgShift {
+    0%, 100% { transform: scale(1) rotate(0deg); }
+    50% { transform: scale(1.1) rotate(5deg); }
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    background: rgba(15, 23, 42, 0.85);
+    backdrop-filter: blur(20px);
+    border: 2px solid rgba(0, 255, 136, 0.2);
+    border-radius: 25px;
+    box-shadow: 
+      0 0 60px rgba(0, 255, 136, 0.15),
+      0 0 100px rgba(0, 170, 255, 0.1),
+      inset 0 0 60px rgba(0, 0, 0, 0.4);
+    max-width: 600px;
+    margin: 50px auto;
+    padding: 40px;
+    text-align: center;
+    animation: containerFloat 6s ease-in-out infinite;
+  }
+
+  @keyframes containerFloat {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-10px); }
+  }
+
+  h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 2.5rem;
+    font-weight: 900;
+    background: linear-gradient(135deg, #00ff88 0%, #00aaff 50%, #9333ea 100%);
+    background-size: 200% 200%;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 10px;
+    animation: gradientShift 4s ease infinite;
+    text-shadow: 0 0 30px rgba(0, 255, 136, 0.5);
+    letter-spacing: 2px;
+  }
+
+  @keyframes gradientShift {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+  }
+
+  .subtitle {
+    font-size: 1rem;
+    color: #00ff88;
+    margin-bottom: 30px;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    animation: pulse 2s ease infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+
+  video, img {
+    border-radius: 15px;
+    width: 100%;
+    max-width: 500px;
+    height: auto;
+    box-shadow: 
+      0 0 40px rgba(0, 255, 136, 0.3),
+      0 0 80px rgba(0, 170, 255, 0.2);
+    display: block;
+    border: 2px solid rgba(0, 255, 136, 0.4);
+    transition: all 0.3s ease;
+  }
+
+  video:hover, img:hover {
+    box-shadow: 
+      0 0 60px rgba(0, 255, 136, 0.5),
+      0 0 120px rgba(0, 170, 255, 0.3);
+    transform: scale(1.02);
+  }
+
+  #videoContainer {
+    position: relative;
+    display: inline-block;
+    max-width: 500px;
+    width: 100%;
+    margin: 20px 0;
+  }
+
+  #canvas {
+    display: none;
+  }
+
+  #overlayCanvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    border-radius: 15px;
+  }
+
+  #detectionCanvas {
+    border-radius: 15px;
+    width: 100%;
+    max-width: 500px;
+    height: auto;
+    box-shadow: 
+      0 0 40px rgba(0, 255, 136, 0.3),
+      0 0 80px rgba(0, 170, 255, 0.2);
+    margin-top: 15px;
+    display: none;
+    border: 2px solid rgba(0, 255, 136, 0.4);
+  }
+
+  .btn {
+    position: relative;
+    background: linear-gradient(135deg, #00ff88 0%, #00aaff 100%);
+    color: #0a0e27;
+    border: none;
+    padding: 14px 32px;
+    margin: 15px 10px;
+    border-radius: 50px;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    overflow: hidden;
+    box-shadow: 0 0 20px rgba(0, 255, 136, 0.4);
+  }
+
+  .btn::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.5);
+    transform: translate(-50%, -50%);
+    transition: width 0.6s, height 0.6s;
+  }
+
+  .btn:hover::before {
+    width: 300px;
+    height: 300px;
+  }
+
+  .btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 0 40px rgba(0, 255, 136, 0.6);
+  }
+
+  .btn:active {
+    transform: translateY(0);
+  }
+
+  .btn:disabled {
+    background: linear-gradient(135deg, #555 0%, #777 100%);
+    cursor: not-allowed;
+    opacity: 0.5;
+    box-shadow: none;
+  }
+
+  #result {
+    margin-top: 25px;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: #00ff88;
+    min-height: 50px;
+    padding: 15px;
+    background: rgba(0, 255, 136, 0.1);
+    border-radius: 15px;
+    border: 1px solid rgba(0, 255, 136, 0.3);
+    animation: resultGlow 2s ease infinite;
+    line-height: 1.6;
+  }
+
+  @keyframes resultGlow {
+    0%, 100% { box-shadow: 0 0 10px rgba(0, 255, 136, 0.2); }
+    50% { box-shadow: 0 0 25px rgba(0, 255, 136, 0.4); }
+  }
+
+  input[type="file"] {
+    margin: 20px 0;
+    padding: 10px;
+    background: rgba(0, 255, 136, 0.1);
+    border: 2px solid rgba(0, 255, 136, 0.3);
+    border-radius: 10px;
+    color: #00ff88;
+    cursor: pointer;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 1rem;
+  }
+
+  input[type="file"]::file-selector-button {
+    background: linear-gradient(135deg, #00ff88 0%, #00aaff 100%);
+    color: #0a0e27;
+    border: none;
+    padding: 8px 20px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-weight: 700;
+    margin-right: 10px;
+    transition: all 0.3s ease;
+  }
+
+  input[type="file"]::file-selector-button:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 20px rgba(0, 255, 136, 0.4);
+  }
+
+  .spinner {
+    margin: 20px auto 0;
+    border: 5px solid rgba(0, 255, 136, 0.2);
+    border-top: 5px solid #00ff88;
+    border-radius: 50%;
+    width: 50px;
+    height: 50px;
+    animation: spin 0.8s linear infinite;
+    display: none;
+    box-shadow: 0 0 30px rgba(0, 255, 136, 0.5);
+  }
+
+  .spinner.active {
+    display: block;
+  }
+
+  @keyframes spin {
+    100% { transform: rotate(360deg); }
+  }
+
+  .tips-box {
+    background: rgba(147, 51, 234, 0.1);
+    border: 2px solid rgba(147, 51, 234, 0.3);
+    padding: 20px;
+    border-radius: 15px;
+    margin-bottom: 25px;
+    text-align: left;
+    font-size: 0.95rem;
+    box-shadow: 0 0 20px rgba(147, 51, 234, 0.2);
+  }
+
+  .tips-box strong {
+    color: #9333ea;
+    font-size: 1.1rem;
+    display: block;
+    margin-bottom: 10px;
+  }
+
+  .tips-box ul {
+    margin: 10px 0;
+    padding-left: 25px;
+    color: #cbd5e1;
+  }
+
+  .tips-box li {
+    margin: 8px 0;
+    line-height: 1.5;
+  }
+
+  hr {
+    margin: 35px 0;
+    border: none;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(0, 255, 136, 0.5), transparent);
+  }
+
+  label {
+    color: #00aaff;
+    font-weight: 600;
+    font-size: 1.1rem;
+    display: block;
+    margin-bottom: 10px;
+  }
+
+  #uploadedImagePreview {
+    margin-top: 20px;
+    max-width: 100%;
+    border-radius: 15px;
+    display: none;
+  }
+
+  /* Scan line effect for video */
+  @keyframes scan {
+    0% { top: 0; }
+    100% { top: 100%; }
+  }
+
+  .scan-line {
+    position: absolute;
+    width: 100%;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #00ff88, transparent);
+    animation: scan 2s linear infinite;
+    pointer-events: none;
+    box-shadow: 0 0 10px #00ff88;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>🤖 IntelliWaste AI</h1>
+  <div class="subtitle">⚡ Neural Waste Detection System ⚡</div>
+
+  <!-- Detection Tips -->
+  <div class="tips-box">
+    <strong>🎯 Detection Protocol:</strong>
+    <ul>
+      <li>🔆 <strong>Lighting:</strong> Bright, even lighting required</li>
+      <li>📐 <strong>Distance:</strong> 20-40cm from camera sensor</li>
+      <li>🎨 <strong>Background:</strong> Plain surface recommended</li>
+      <li>🔍 <strong>Focus:</strong> One object per scan cycle</li>
+      <li>♻️ <strong>Categories:</strong> ORGANIC | RECYCLABLE</li>
+    </ul>
+  </div>
+
+  <div id="videoContainer">
+    <video id="video" autoplay muted playsinline></video>
+    <canvas id="overlayCanvas"></canvas>
+    <div class="scan-line"></div>
+  </div>
+  <canvas id="canvas" width="640" height="480"></canvas>
+  <img id="detectionCanvas" alt="Detection Result" />
+
+  <div>
+    <button class="btn" id="startBtn">▶ ACTIVATE SCANNER</button>
+    <button class="btn" id="stopBtn" disabled>⏹ DEACTIVATE</button>
+  </div>
+
+  <div id="result">💾 System Ready - Awaiting Input Data</div>
+  <div class="spinner" id="spinner"></div>
+
+  <hr>
+
+  <form id="uploadForm" enctype="multipart/form-data">
+    <label for="imageUpload">📤 UPLOAD IMAGE FOR ANALYSIS:</label>
+    <input type="file" id="imageUpload" name="image" accept="image/*" required />
+    <br>
+    <button type="submit" class="btn">🔬 ANALYZE IMAGE</button>
+  </form>
+
+  <img id="uploadedImagePreview" alt="" />
+</div>
+
+<script>
+  const video = document.getElementById('video');
+  const canvas = document.getElementById('canvas');
+  const overlayCanvas = document.getElementById('overlayCanvas');
+  const startBtn = document.getElementById('startBtn');
+  const stopBtn = document.getElementById('stopBtn');
+  const resultDiv = document.getElementById('result');
+  const spinner = document.getElementById('spinner');
+  const uploadForm = document.getElementById('uploadForm');
+  const imageUpload = document.getElementById('imageUpload');
+  const uploadedImagePreview = document.getElementById('uploadedImagePreview');
+  const detectionCanvas = document.getElementById('detectionCanvas');
+
+  let stream = null;
+  let classifyInterval = null;
+  let overlayCtx = overlayCanvas.getContext('2d');
+  let videoWidth = 0;
+  let videoHeight = 0;
+
+  async function startWebcam() {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ 
+        video: { width: 640, height: 480 } 
+      });
+      video.srcObject = stream;
+      await video.play();
+      
+      // Set overlay canvas size to match video
+      video.addEventListener('loadedmetadata', () => {
+        videoWidth = video.videoWidth;
+        videoHeight = video.videoHeight;
+        overlayCanvas.width = video.videoWidth;
+        overlayCanvas.height = video.videoHeight;
+      });
+    } catch (err) {
+      alert('Error accessing webcam: ' + err.message);
+    }
+  }
+
+  function stopWebcam() {
+    if (stream) {
+      stream.getTracks().forEach(track => track.stop());
+      stream = null;
+    }
+  }
+
+  function drawBoundingBoxes(objects) {
+    // Clear previous drawings
+    overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+    
+    if (!objects || objects.length === 0) {
+      return;
+    }
+
+    // Get scale factors
+    const scaleX = overlayCanvas.width / canvas.width;
+    const scaleY = overlayCanvas.height / canvas.height;
+
+    objects.forEach((obj, index) => {
+      // Scale coordinates
+      const x = obj.x * scaleX;
+      const y = obj.y * scaleY;
+      const width = obj.width * scaleX;
+      const height = obj.height * scaleY;
+
+      // Set color based on waste category - MORE VIBRANT
+      const category = obj.category || 'Recyclable';
+      let color = '#00FF88'; // Recyclable (Neon Green)
+      if (category === 'Organic') color = '#FF6B00';  // Neon Orange
+      
+      // Animated glow effect
+      const time = Date.now() / 1000;
+      const glowIntensity = Math.sin(time * 3 + index) * 0.3 + 0.7;
+      
+      // Draw outer glow
+      overlayCtx.shadowBlur = 20 * glowIntensity;
+      overlayCtx.shadowColor = color;
+      
+      // Draw bounding box with gradient
+      overlayCtx.strokeStyle = color;
+      overlayCtx.lineWidth = 4;
+      overlayCtx.strokeRect(x, y, width, height);
+      
+      // Draw corner accents
+      const cornerSize = 15;
+      overlayCtx.lineWidth = 5;
+      // Top-left
+      overlayCtx.beginPath();
+      overlayCtx.moveTo(x, y + cornerSize);
+      overlayCtx.lineTo(x, y);
+      overlayCtx.lineTo(x + cornerSize, y);
+      overlayCtx.stroke();
+      // Top-right
+      overlayCtx.beginPath();
+      overlayCtx.moveTo(x + width - cornerSize, y);
+      overlayCtx.lineTo(x + width, y);
+      overlayCtx.lineTo(x + width, y + cornerSize);
+      overlayCtx.stroke();
+      // Bottom-left
+      overlayCtx.beginPath();
+      overlayCtx.moveTo(x, y + height - cornerSize);
+      overlayCtx.lineTo(x, y + height);
+      overlayCtx.lineTo(x + cornerSize, y + height);
+      overlayCtx.stroke();
+      // Bottom-right
+      overlayCtx.beginPath();
+      overlayCtx.moveTo(x + width - cornerSize, y + height);
+      overlayCtx.lineTo(x + width, y + height);
+      overlayCtx.lineTo(x + width, y + height - cornerSize);
+      overlayCtx.stroke();
+      
+      // Reset shadow
+      overlayCtx.shadowBlur = 0;
+      
+      // Draw label with specific class name
+      const label = `${obj.label}: ${Math.round(obj.confidence * 100)}%`;
+      overlayCtx.font = 'bold 18px Orbitron, monospace';
+      const textWidth = overlayCtx.measureText(label).width;
+      
+      // Label background with gradient
+      const gradient = overlayCtx.createLinearGradient(x, y - 30, x + textWidth + 15, y);
+      gradient.addColorStop(0, color);
+      gradient.addColorStop(1, color + '99');
+      overlayCtx.fillStyle = gradient;
+      overlayCtx.fillRect(x, y - 30, textWidth + 15, 30);
+      
+      // Label text
+      overlayCtx.fillStyle = '#0a0e27';
+      overlayCtx.fillText(label, x + 7, y - 8);
+      
+      // Scanning line effect
+      overlayCtx.strokeStyle = color + '80';
+      overlayCtx.lineWidth = 2;
+      const scanY = y + (height * ((time * 2 + index) % 1));
+      overlayCtx.beginPath();
+      overlayCtx.moveTo(x, scanY);
+      overlayCtx.lineTo(x + width, scanY);
+      overlayCtx.stroke();
+    });
+    
+    // Request next frame for animation
+    requestAnimationFrame(() => drawBoundingBoxes(objects));
+  }
+
+  async function classifyFrame() {
+    spinner.classList.add('active');
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+
+    try {
+      const response = await fetch('/classifier/classify/webcam/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ image: dataUrl })
+      });
+      const data = await response.json();
+      if (data.error) {
+        resultDiv.innerHTML = `<span style="color: #ff0066;">⚠️ ERROR: ${data.error}</span>`;
+        overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+      } else {
+        const objectCount = data.objects.length;
+        const statusEmoji = objectCount > 0 ? '✅' : '🔍';
+        resultDiv.innerHTML = `
+          ${statusEmoji} <strong>${data.class}</strong> (${Math.round(data.confidence * 100)}%)<br>
+          <span style="font-size: 1rem; color: #00aaff;">Objects Detected: ${objectCount}</span>
+        `;
+        
+        // Draw animated bounding boxes
+        drawBoundingBoxes(data.objects);
+      }
+    } catch (err) {
+      resultDiv.innerHTML = `<span style="color: #ff0066;">⚠️ ERROR: ${err.message}</span>`;
+      overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+    } finally {
+      spinner.classList.remove('active');
+    }
+  }
+
+  startBtn.addEventListener('click', async () => {
+    startBtn.disabled = true;
+    stopBtn.disabled = false;
+    resultDiv.innerHTML = '🚀 <strong>INITIALIZING SCANNER...</strong>';
+    await startWebcam();
+    classifyInterval = setInterval(classifyFrame, 1000);
+  });
+
+  stopBtn.addEventListener('click', () => {
+    stopBtn.disabled = true;
+    startBtn.disabled = false;
+    clearInterval(classifyInterval);
+    stopWebcam();
+    overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+    resultDiv.innerHTML = '⏸️ <strong>SCANNER DEACTIVATED</strong>';
+    detectionCanvas.style.display = 'none';
+  });
+
+  uploadForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!imageUpload.files.length) return;
+
+    const file = imageUpload.files[0];
+    uploadedImagePreview.src = URL.createObjectURL(file);
+    uploadedImagePreview.style.display = 'none';
+    resultDiv.innerHTML = '🔬 <strong>ANALYZING IMAGE DATA...</strong>';
+    spinner.classList.add('active');
+    detectionCanvas.style.display = 'none';
+
+    const formData = new FormData();
+    formData.append('image', file);
+
+    try {
+      const response = await fetch('/classifier/classify/upload/', {
+        method: 'POST',
+        body: formData
+      });
+      const data = await response.json();
+      if (data.error) {
+        resultDiv.innerHTML = `<span style="color: #ff0066;">⚠️ ERROR: ${data.error}</span>`;
+      } else {
+        const objectCount = data.objects.length;
+        const statusEmoji = objectCount > 0 ? '✅' : '🔍';
+        resultDiv.innerHTML = `
+          ${statusEmoji} <strong>ANALYSIS COMPLETE</strong><br>
+          Classification: <strong>${data.class}</strong> (${Math.round(data.confidence * 100)}%)<br>
+          <span style="font-size: 1rem; color: #00aaff;">Objects Found: ${objectCount}</span>
+        `;
+        
+        // Draw detection boxes on uploaded image
+        const img = new Image();
+        img.onload = () => {
+          detectionCanvas.width = img.width;
+          detectionCanvas.height = img.height;
+          const ctx = detectionCanvas.getContext('2d');
+          ctx.drawImage(img, 0, 0);
+          
+          data.objects.forEach(obj => {
+            // Set color based on category
+            let color = '#00FF88'; // Recyclable (Neon Green)
+            if (obj.label === 'Organic') color = '#FF6B00';  // Neon Orange
+            
+            // Outer glow
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = color;
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 4;
+            ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
+            
+            // Corner accents
+            const cornerSize = 15;
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(obj.x, obj.y + cornerSize);
+            ctx.lineTo(obj.x, obj.y);
+            ctx.lineTo(obj.x + cornerSize, obj.y);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(obj.x + obj.width - cornerSize, obj.y);
+            ctx.lineTo(obj.x + obj.width, obj.y);
+            ctx.lineTo(obj.x + obj.width, obj.y + cornerSize);
+            ctx.stroke();
+            
+            ctx.shadowBlur = 0;
+            
+            const label = `${obj.label}: ${Math.round(obj.confidence * 100)}%`;
+            ctx.font = 'bold 18px Orbitron, monospace';
+            const textWidth = ctx.measureText(label).width;
+            ctx.fillStyle = color;
+            ctx.fillRect(obj.x, obj.y - 30, textWidth + 15, 30);
+            ctx.fillStyle = '#0a0e27';
+            ctx.fillText(label, obj.x + 7, obj.y - 8);
+          });
+          
+          detectionCanvas.style.display = 'block';
+        };
+        img.src = uploadedImagePreview.src;
+      }
+    } catch (err) {
+      resultDiv.innerHTML = `<span style="color: #ff0066;">⚠️ ERROR: ${err.message}</span>`;
+    } finally {
+      spinner.classList.remove('active');
+    }
+  });
+</script>
+
+</body>
+</html>
